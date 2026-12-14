@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { errorResponse, getStore } from "@/lib/store";
-import { cleanName, cleanStrokes, parseEvent } from "@/lib/validate";
+import { cleanBg, cleanName, cleanStrokes, parseEvent } from "@/lib/validate";
 import type { Drawing, DrawingMeta } from "@/lib/types";
 
 // Lista de metadatos (ligera). Los trazos se piden por id y se cachean.
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
   if (!name) return Response.json({ error: "Falta el nombre" }, { status: 400 });
   const strokes = cleanStrokes(body.strokes);
   if (!strokes) return Response.json({ error: "Dibujo vacío o demasiado grande" }, { status: 400 });
+  const bg = cleanBg(body.bg);
 
   try {
     const store = getStore();
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const createdAt = Date.now();
-    const drawing: Drawing = { id, event, name, createdAt, strokes };
+    const drawing: Drawing = { id, event, name, createdAt, strokes, ...(bg ? { bg } : {}) };
     const meta: DrawingMeta = {
       id,
       event,

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HttpError, saveSettings } from "@/lib/client";
-import { ROT_LIMIT, ROT_SPEED, SPEED_MAX, type DrawingMeta, type PlayerSettings } from "@/lib/types";
+import { ROT_LIMIT, ROT_SPEED, SPEED_MAX, ZOOM, type DrawingMeta, type PlayerSettings } from "@/lib/types";
 import Preview from "./Preview";
 import s from "./SettingsPanel.module.css";
 
@@ -165,7 +165,7 @@ export default function SettingsPanel({
         <span className={s.caret}>{open ? "▴" : "▾"}</span>
         <span className={s.sum}>
           Velocidad trazo <b>{cfg.speed === 0 ? "0" : `${cfg.speed}×`}</b> · Nombre {onOff(cfg.names)} · Rotación {onOff(cfg.rotate)} · Onda{" "}
-          {onOff(cfg.wave)}
+          {onOff(cfg.wave)} · Zoom {onOff(cfg.zoom)}
         </span>
         <span className={`${s.state} ${state === "error" ? s.err : ""}`}>
           {state === "saving" ? "Guardando…" : state === "saved" ? "Guardado ✓" : state === "error" ? "No se pudo guardar" : ""}
@@ -283,6 +283,47 @@ export default function SettingsPanel({
                       step={0.05}
                       shown={`${Math.round(cfg.waveH * 100)}%`}
                       onChange={(v) => update({ waveH: v })}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className={s.col}>
+              <div className={s.group}>
+                <div className={s.row}>
+                  <span className={s.label}>Zoom</span>
+                  <span className={s.spacer} />
+                  <Switch on={cfg.zoom} label="Zoom" onChange={() => update({ zoom: !cfg.zoom }, 0)} />
+                </div>
+                {cfg.zoom && (
+                  <div className={s.sub}>
+                    <Slider
+                      label="Zoom out"
+                      value={cfg.zoomOut}
+                      min={ZOOM.outMin}
+                      max={1}
+                      step={0.05}
+                      shown={`${Math.round(cfg.zoomOut * 100)}%`}
+                      onChange={(v) => update({ zoomOut: v })}
+                    />
+                    <Slider
+                      label="Zoom in"
+                      value={cfg.zoomIn}
+                      min={1}
+                      max={ZOOM.inMax}
+                      step={0.05}
+                      shown={`${Math.round(cfg.zoomIn * 100)}%`}
+                      onChange={(v) => update({ zoomIn: v })}
+                    />
+                    <Slider
+                      label="Duración ciclo"
+                      value={cfg.zoomTime}
+                      min={ZOOM.timeMin}
+                      max={ZOOM.timeMax}
+                      step={1}
+                      shown={`${cfg.zoomTime} s`}
+                      onChange={(v) => update({ zoomTime: v })}
                     />
                   </div>
                 )}

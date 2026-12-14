@@ -4,6 +4,7 @@ import {
   ROT_LIMIT,
   ROT_SPEED,
   SPEED_MAX,
+  ZOOM,
   type PlayerSettings,
   type Point,
   type Stroke,
@@ -30,6 +31,10 @@ export function cleanSettings(v: unknown, base: PlayerSettings = DEFAULT_SETTING
     wave: bool("wave"),
     waveW: num("waveW", 0, 1),
     waveH: num("waveH", 0, 1),
+    zoom: bool("zoom"),
+    zoomOut: num("zoomOut", ZOOM.outMin, 1),
+    zoomIn: num("zoomIn", 1, ZOOM.inMax),
+    zoomTime: num("zoomTime", ZOOM.timeMin, ZOOM.timeMax, 1),
     updatedAt: num("updatedAt", 0, Number.MAX_SAFE_INTEGER, 0),
   };
 }
@@ -45,6 +50,11 @@ const EVENT = /^[a-z0-9-]{1,32}$/;
 
 export function parseEvent(v: unknown): string {
   return typeof v === "string" && EVENT.test(v) ? v : DEFAULT_EVENT;
+}
+
+/** color de fondo: #rrggbb en minúsculas, o undefined si no viene o no es válido */
+export function cleanBg(v: unknown): string | undefined {
+  return typeof v === "string" && HEX.test(v) ? v.toLowerCase() : undefined;
 }
 
 export function cleanName(v: unknown): string | null {

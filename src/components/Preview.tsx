@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { buildTimeline, drawTimelineAt, frameXf, rotationAngle, rotationSeconds, type Timeline } from "@/lib/draw";
+import { buildTimeline, drawTimelineAt, frameXf, rotationAngle, rotationSeconds, isLightHex, zoomScale, type Timeline } from "@/lib/draw";
 import { getDrawing } from "@/lib/client";
 import type { DrawingMeta, PlayerSettings } from "@/lib/types";
 
@@ -32,7 +32,7 @@ export default function Preview({ items, look }: { items: DrawingMeta[]; look: L
     let raf = 0;
     let alive = true;
     let idx = -1;
-    let cur: { meta: DrawingMeta; tl: Timeline } | null = null;
+    let cur: { meta: DrawingMeta; tl: Timeline; bg: string | null } | null = null;
     let phase: "idle" | "loading" | "draw" | "hold" | "fade" = "idle";
     let drawStart = 0;
     let phaseStart = 0;
@@ -50,7 +50,7 @@ export default function Preview({ items, look }: { items: DrawingMeta[]; look: L
         if (!alive) return;
         const sp = lookRef.current.speed;
         const k = sp > 0 ? sp : 1;
-        cur = { meta, tl: buildTimeline(d, { speed: k, maxTotal: 15000 / k }) };
+        cur = { meta, bg: d.bg ?? null, tl: buildTimeline(d, { speed: k, maxTotal: 15000 / k }) };
         drawStart = phaseStart = performance.now();
         phase = sp === 0 ? "hold" : "draw";
       } catch {
@@ -124,14 +124,29 @@ export default function Preview({ items, look }: { items: DrawingMeta[]; look: L
         waveH: s.waveH,
         secs: now / 1000,
       });
+      if (cur.bg) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = cur.bg;
+        ctx.fillRect(0, 0, size, size);
+      }
       ctx.globalAlpha = alpha;
+      ctx.save();
+      if (s.zoom) {
+        const z = zoomScale(s.zoomOut, s.zoomIn, s.zoomTime, (now - drawStart) / 1000);
+        const cx = ox + side / 2;
+        const cy = oy + side / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(z, z);
+        ctx.translate(-cx, -cy);
+      }
       drawTimelineAt(ctx, tl, t, side, side, xfFor, backToFront);
+      ctx.restore();
 
       if (s.names) {
         ctx.font = `600 ${Math.max(11, size * 0.05)}px ui-rounded, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillStyle = cur.bg && isLightHex(cur.bg) ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.75)";
         ctx.fillText(cur.meta.name, size / 2, size - nameBand / 2 - size * PAD * 0.5);
       }
     };

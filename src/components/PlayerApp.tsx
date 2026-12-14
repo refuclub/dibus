@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { buildTimeline, drawTimelineAt, frameXf, rotationAngle, rotationCycle, rotationSeconds, type Timeline } from "@/lib/draw";
+import { buildTimeline, drawTimelineAt, frameXf, isLightHex, zoomScale, rotationAngle, rotationCycle, rotationSeconds, type Timeline } from "@/lib/draw";
 import { fetchList, getDrawing, peekDrawing } from "@/lib/client";
 import { DEFAULT_SETTINGS, type DrawingMeta, type PlayerSettings } from "@/lib/types";
 import s from "./PlayerApp.module.css";
@@ -35,7 +35,7 @@ function readCfg(): Cfg & { reset: boolean } {
   };
 }
 
-type Current = { meta: DrawingMeta; tl: Timeline };
+type Current = { meta: DrawingMeta; tl: Timeline; bg: string | null };
 type Phase = "idle" | "loading" | "draw" | "hold" | "fade";
 
 type Hud = {
@@ -49,6 +49,7 @@ type Hud = {
   speed: number;
   rot: string;
   wave: string;
+  zoom: string;
 };
 
 const read = <T,>(key: string, fallback: T): T => {
@@ -78,6 +79,7 @@ export default function PlayerApp() {
     speed: 1,
     rot: "OFF",
     wave: "OFF",
+    zoom: "OFF",
   });
   const [showHud, setShowHud] = useState(false);
   const [hint, setHint] = useState(true);
@@ -112,6 +114,10 @@ export default function PlayerApp() {
     // "resting" quieto en el ángulo de inicio · "off" plano
     let rotState: "off" | "on" | "stopping" | "resting" = "off";
     let rotStart = 0; // cuándo empezó a girar (cada dibujo nuevo empieza en el ángulo de inicio)
+    let zoomStart = 0; // cuándo empezó el zoom (cada dibujo nuevo empieza en 100%)
+    let zoomWas = false;
+    let zoomCur = 1; // al apagarlo vuelve suave a 100%
+    let zoomLast = 0;
     let rotStopAt = 0; // segundos de giro en los que vuelve al inicio y se detiene
     let idleSince = 0;
     let frozenT = 0;
@@ -146,6 +152,9 @@ export default function PlayerApp() {
               ? "parando (vuelve al ángulo de inicio)"
               : "OFF") + (rotOverride !== null ? " · cambiado con G" : ""),
         wave: settings.wave ? `ON · ancho ${Math.round(settings.waveW * 100)}% · alto ${Math.round(settings.waveH * 100)}%` : "OFF",
+        zoom: settings.zoom
+          ? `ON · ${Math.round(settings.zoomOut * 100)}% ↔ ${Math.round(settings.zoomIn * 100)}% · ciclo ${settings.zoomTime} s`
+          : "OFF",
       });
     };
 
@@ -159,6 +168,19 @@ export default function PlayerApp() {
      * Ángulo del giro en este instante, o null si el dibujo va plano.
      * Al apagar el giro (G o admin) sigue a la misma velocidad hasta volver al ángulo de inicio y ahí se queda.
      */
+    const currentZoom = (now: number): number => {
+      const dt = Math.max(0, (now - zoomLast) / 1000);
+      zoomLast = now;
+      if (settings.zoom) {
+        if (!zoomWas) zoomStart = now;
+        zoomCur = zoomScale(settings.zoomOut, settings.zoomIn, settings.zoomTime, (now - zoomStart) / 1000);
+      } else {
+        zoomCur += (1 - zoomCur) * Math.min(1, dt * 3);
+      }
+      zoomWas = settings.zoom;
+      return zoomCur;
+    };
+
     const currentAngle = (now: number): number | null => {
       const { rotFrom, rotTo } = settings;
       const rotSeconds = rotationSeconds(rotFrom, rotTo, settings.rotSpeed);
@@ -248,12 +270,14 @@ export default function PlayerApp() {
         const speed = settings.speed;
         current = {
           meta: next,
+          bg: d.bg ?? null,
           tl: buildTimeline(d, { speed: speed > 0 ? speed : 1, maxTotal: cfg.maxAnim / (speed > 0 ? speed : 1) }),
         };
         // velocidad 0 (o en pausa): sale ya el dibujo terminado
         phase = speed === 0 || pausedAt !== null ? "hold" : "draw";
         phaseStart = clock();
         rotStart = phaseStart;
+        zoomStart = phaseStart;
         // dibujo nuevo: si el giro está activo empieza en el ángulo de inicio; si no, sale plano
         rotState = wantRotate() ? "on" : "off";
       } catch {
@@ -390,6 +414,13 @@ export default function PlayerApp() {
       const side = Math.min(W, H - nameBand) * (1 - 2 * cfg.pad);
       const ox = (W - side) / 2;
       const oy = (H - nameBand - side) / 2;
+      // fondo elegido por quien dibujó: toda la pantalla, y se funde junto con el dibujo
+      const bg = current.bg ?? cfg.bg;
+      if (current.bg) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = current.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
       ctx.globalAlpha = alpha;
       // plano o girando en 3D (eje Y), y encima la onda tipo bandera
       const { xfFor, backToFront } = frameXf({
@@ -404,14 +435,25 @@ export default function PlayerApp() {
         waveH: settings.waveH,
         secs: now / 1000,
       });
+      // zoom: la cámara se acerca y se aleja desde el centro del dibujo (el fondo no cambia)
+      const z = currentZoom(now);
+      ctx.save();
+      if (z !== 1) {
+        const cx = ox + side / 2;
+        const cy = oy + side / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(z, z);
+        ctx.translate(-cx, -cy);
+      }
       drawTimelineAt(ctx, tl, t, side, side, xfFor, backToFront);
+      ctx.restore();
 
       if (names) {
         const fs = Math.max(14, Math.min(W, H) * 0.04);
         ctx.font = `600 ${fs}px ui-rounded, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillStyle = isLightHex(bg) ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.75)";
         ctx.fillText(current.meta.name, W / 2, H - nameBand / 2 - Math.min(W, H) * cfg.pad * 0.5);
       }
     };
@@ -497,6 +539,7 @@ export default function PlayerApp() {
           </span>
           <span>Rotación 3D: {hud.rot}</span>
           <span>Onda: {hud.wave}</span>
+          <span>Zoom: {hud.zoom}</span>
           <hr />
           <span>Espacio pausa · B anterior · N siguiente · M nombre · R aleatorio · G giro · H panel · F pantalla completa</span>
           <span className={s.small}>

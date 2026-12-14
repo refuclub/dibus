@@ -126,10 +126,13 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
-/* fondos: un poco más chicos, y el negro con aro para verse sobre el panel */
+/* fondos: un poco más chicos */
 .bgSwatches .swatch {
   max-width: 26px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+/* negro: con aro para que se vea sobre el panel oscuro */
+.dark {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 .custom {
   background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);

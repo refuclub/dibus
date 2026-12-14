@@ -17,11 +17,13 @@ function setup(c: HTMLCanvasElement, px: number) {
 export function Thumb({ id, size }: { id: string; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const [bg, setBg] = useState("#000");
   useEffect(() => {
     let alive = true;
     getDrawing(id)
       .then((d) => {
         if (!alive || !ref.current) return;
+        if (d.bg) setBg(d.bg);
         const ctx = setup(ref.current, size);
         ctx.clearRect(0, 0, size, size);
         drawAll(ctx, d.strokes, size, size);
@@ -34,7 +36,7 @@ export function Thumb({ id, size }: { id: string; size: number }) {
   return (
     <canvas
       ref={ref}
-      style={{ width: "100%", aspectRatio: "1", display: "block", background: "#000", opacity: failed ? 0.3 : 1 }}
+      style={{ width: "100%", aspectRatio: "1", display: "block", background: bg, opacity: failed ? 0.3 : 1 }}
     />
   );
 }
@@ -63,5 +65,5 @@ export function Replay({ drawing, size }: { drawing: Drawing; size: number }) {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [drawing, size]);
-  return <canvas ref={ref} style={{ width: "100%", aspectRatio: "1", display: "block", background: "#000" }} />;
+  return <canvas ref={ref} style={{ width: "100%", aspectRatio: "1", display: "block", background: drawing.bg ?? "#000" }} />;
 }

@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RAINBOW_K, drawAll, drawStroke, hueToHex, simplify, strokeLength } from "@/lib/draw";
+import { RAINBOW_K, drawAll, drawStroke, hueToHex, isLightHex, simplify, strokeLength } from "@/lib/draw";
 import { readEvent } from "@/lib/client";
 import type { Point, Stroke } from "@/lib/types";
 import { LIMITS } from "@/lib/validate";
 import s from "./DrawApp.module.css";
 
-const PRESETS = ["#ffffff", "#ff2d2d", "#ff8a00", "#ffe600", "#22ff55", "#00e5ff", "#2f5bff", "#ff2dd8"];
-const BG_COLORS = ["#000000", ...PRESETS]; // fondos: los mismos del lápiz + negro
+// los mismos colores para el lápiz y para el fondo
+const PRESETS = ["#000000", "#ffffff", "#ff2d2d", "#ff8a00", "#ffe600", "#22ff55", "#00e5ff", "#2f5bff", "#ff2dd8"];
+const BG_COLORS = PRESETS;
+const BLACK = "#000000";
 const SIZE_UNIT = 0.0025; // grosor normalizado por paso del slider
 const RAINBOW = "rainbow"; // "color" especial: pincel arcoíris
 const RAINBOW_CSS = "linear-gradient(90deg, #ff1a1a, #ff9900, #ffff1a, #1aff1a, #1affff, #1a1aff, #ff1aff)";
@@ -17,13 +19,6 @@ const RAINBOW_CSS = "linear-gradient(90deg, #ff1a1a, #ff9900, #ffff1a, #1aff1a, 
 function randomBg(penColor: string) {
   const options = BG_COLORS.filter((c) => c !== penColor.toLowerCase());
   return options[Math.floor(Math.random() * options.length)];
-}
-
-/** ¿el fondo es claro? (para que los textos y guías sobre el lienzo contrasten) */
-function isLight(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150;
 }
 
 type Phase = "draw" | "name" | "sending" | "done";
@@ -73,7 +68,7 @@ export default function DrawApp() {
   const [intensity, setIntensity] = useStoredState("dl_intensity", 50);
   const [name, setName] = useStoredState("dl_name", "");
   const [bg, setBg] = useState(() => randomBg(color));
-  const lightBg = isLight(bg);
+  const lightBg = isLightHex(bg);
 
   // los manejadores de puntero leen siempre los valores actuales
   const opts = useRef({ color, size: sizeStep * SIZE_UNIT, assisted, intensity, lightBg });
@@ -264,7 +259,7 @@ export default function DrawApp() {
       const res = await fetch("/api/drawings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event, name: n, strokes: strokesRef.current }),
+        body: JSON.stringify({ event, name: n, strokes: strokesRef.current, bg }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
@@ -329,7 +324,7 @@ export default function DrawApp() {
               <button
                 key={c}
                 aria-label={`Color ${c}`}
-                className={`${s.swatch} ${color.toLowerCase() === c ? s.active : ""}`}
+                className={`${s.swatch} ${c === BLACK ? s.dark : ""} ${color.toLowerCase() === c ? s.active : ""}`}
                 style={{ background: c }}
                 onClick={() => setColor(c)}
               />
@@ -352,7 +347,7 @@ export default function DrawApp() {
                 key={c}
                 aria-label={`Fondo ${c}`}
                 aria-pressed={bg === c}
-                className={`${s.swatch} ${bg === c ? s.active : ""}`}
+                className={`${s.swatch} ${c === BLACK ? s.dark : ""} ${bg === c ? s.active : ""}`}
                 style={{ background: c }}
                 onClick={() => setBg(c)}
               />
@@ -371,7 +366,7 @@ export default function DrawApp() {
             onChange={(e) => setSizeStep(Number(e.target.value))}
           />
           <span className={s.dotBox}>
-            <span className={s.dot} style={{ width: dotPx, height: dotPx, background: isRainbow ? RAINBOW_CSS : color }} />
+            <span className={`${s.dot} ${!isRainbow && color.toLowerCase() === BLACK ? s.dark : ""}`} style={{ width: dotPx, height: dotPx, background: isRainbow ? RAINBOW_CSS : color }} />
           </span>
         </div>
 

@@ -34,6 +34,8 @@ export type Drawing = {
   name: string;
   createdAt: number;
   strokes: Stroke[];
+  /** color de fondo elegido al dibujar (#rrggbb). Sin él (dibujos viejos): negro */
+  bg?: string;
 };
 
 export const DEFAULT_EVENT = "main";
@@ -59,6 +61,14 @@ export type PlayerSettings = {
   waveW: number;
   /** alto de la ola (0..1 → de nada a mucho) */
   waveH: number;
+  /** efecto zoom: la "cámara" se acerca y se aleja del dibujo */
+  zoom: boolean;
+  /** tamaño mínimo al alejarse (0.2..1 → 20%..100%) */
+  zoomOut: number;
+  /** tamaño máximo al acercarse (1..4 → 100%..400%) */
+  zoomIn: number;
+  /** segundos que tarda un ciclo completo (alejar y acercar) */
+  zoomTime: number;
   /** cuándo se cambiaron por última vez (ms) */
   updatedAt: number;
 };
@@ -74,8 +84,13 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   wave: false,
   waveW: 0.5,
   waveH: 0.4,
+  zoom: false,
+  zoomOut: 0.6,
+  zoomIn: 1.6,
+  zoomTime: 8,
   updatedAt: 0,
 };
 export const SPEED_MAX = 4;
 export const ROT_LIMIT = 360;
 export const ROT_SPEED = { min: 5, max: 180 };
+export const ZOOM = { outMin: 0.2, inMax: 4, timeMin: 2, timeMax: 60 };

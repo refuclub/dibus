@@ -127,6 +127,20 @@ export function frameXf(o: {
   return { xfFor, backToFront: o.deg !== null && Math.cos((o.deg * Math.PI) / 180) < 0 };
 }
 
+/**
+ * Escala del efecto zoom a los `secs` segundos de empezar: va y viene suave entre `out` (alejado)
+ * e `inn` (acercado), un ciclo cada `period` segundos. Empieza en 100% y primero se acerca.
+ */
+export function zoomScale(out: number, inn: number, period: number, secs: number): number {
+  const lo = Math.log(Math.min(1, out));
+  const hi = Math.log(Math.max(1, inn));
+  if (period <= 0 || hi - lo < 1e-6) return 1;
+  const f = -lo / (hi - lo); // dónde cae el 100% dentro del recorrido
+  const u0 = Math.acos(1 - 2 * f) / (2 * Math.PI);
+  const v = (1 - Math.cos(2 * Math.PI * (secs / period + u0))) / 2;
+  return Math.exp(lo + (hi - lo) * v);
+}
+
 /** Segundos que tarda en ir del ángulo de inicio al final a `speed` grados por segundo (0 = quieto). */
 export function rotationSeconds(from: number, to: number, speed: number): number {
   return speed > 0 ? Math.abs(to - from) / speed : 0;
@@ -297,6 +311,13 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number, 
   }
   strokePath(ctx, pts, w, h, xf);
   ctx.stroke();
+}
+
+/** ¿el color es claro? (para elegir textos y guías que contrasten encima) */
+export function isLightHex(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150;
 }
 
 export function drawAll(ctx: CanvasRenderingContext2D, strokes: Stroke[], w: number, h: number) {
