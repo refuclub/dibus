@@ -78,6 +78,9 @@
   color: var(--muted);
   width: 72px;
 }
+.short {
+  width: auto;
+}
 .value {
   width: 28px;
   text-align: right;
@@ -122,6 +125,11 @@
 .swatch.active {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+/* fondos: un poco más chicos, y el negro con aro para verse sobre el panel */
+.bgSwatches .swatch {
+  max-width: 26px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 .custom {
   background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
