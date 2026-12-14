@@ -134,7 +134,7 @@ export default function AdminApp() {
   const exportAll = async () => {
     const visibles = items.filter((i) => i.status === "visible");
     const drawings = await Promise.all(visibles.map((m) => getDrawing(m.id)));
-    download(`dibu_laser-${event}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ event, drawings }), "application/json");
+    download(`dibus-${event}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ event, drawings }), "application/json");
   };
 
   const showQr = async () => {
@@ -149,7 +149,7 @@ export default function AdminApp() {
     <main className={s.app}>
       <header className={s.top}>
         <div className={s.brand}>
-          <span className={s.logo}>dibu_laser</span>
+          <span className={s.logo}>dibus</span>
           <span className={s.sub}>receptor · {event ?? "…"}</span>
           <span className={`${s.status} ${online ? s.ok : s.off}`}>{online ? "en línea" : "sin conexión"}</span>
         </div>
@@ -236,7 +236,7 @@ export default function AdminApp() {
             <img src={qr.img} alt="QR para dibujar" className={s.qr} />
             <div className={s.modalFoot}>
               <code>{qr.url}</code>
-              <a className={s.linkBtn} href={qr.img} download={`dibu_laser-qr-${event}.png`}>
+              <a className={s.linkBtn} href={qr.img} download={`dibus-qr-${event}.png`}>
                 Descargar PNG
               </a>
               <button onClick={() => setQr(null)}>Cerrar</button>

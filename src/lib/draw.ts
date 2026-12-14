@@ -172,7 +172,7 @@ export function rotateY(o: { cx: number; cy: number; side: number; deg: number; 
 /** Grados de tono por ancho de lienzo recorrido: 720 = el arcoíris entero cada medio ancho. */
 export const RAINBOW_K = 720;
 
-/** Color de un tono (saturación total, luminosidad 55%: vivo, bueno para láser). */
+/** Color de un tono (saturación total, luminosidad 55%: vivo, bueno para proyectar). */
 export function hueToHex(hue: number, sat = 1, light = 0.55): string {
   const h = ((hue % 360) + 360) % 360;
   const a = sat * Math.min(light, 1 - light);

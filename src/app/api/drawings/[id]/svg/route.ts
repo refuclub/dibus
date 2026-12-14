@@ -3,7 +3,7 @@ import { errorResponse, getStore } from "@/lib/store";
 import { toSVG } from "@/lib/draw";
 import type { Drawing } from "@/lib/types";
 
-// SVG vectorial del dibujo (para láser / MadMapper). ?bg=000000 añade fondo.
+// SVG vectorial del dibujo (para MadMapper). ?bg=000000 añade fondo.
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/drawings/[id]/svg">) {
   const { id } = await ctx.params;
   let d: Drawing | null;

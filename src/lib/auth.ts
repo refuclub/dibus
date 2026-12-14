@@ -19,7 +19,7 @@ export function adminMode(): AdminMode {
 const sha = (s: string) => createHash("sha256").update(s).digest();
 // la firma depende de la contraseña: si se cambia, todas las sesiones caducan
 const sign = (password: string, msg: string) =>
-  createHmac("sha256", sha(`dibu_laser:${password}`)).update(msg).digest("hex");
+  createHmac("sha256", sha(`dibus:${password}`)).update(msg).digest("hex");
 
 export function checkPassword(expected: string, given: string): boolean {
   return timingSafeEqual(sha(expected), sha(given));

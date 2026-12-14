@@ -288,7 +288,7 @@ export default function PlayerApp() {
         ...visibles().map((m) => `/api/drawings/${m.id}`),
       ].filter((u) => !warmed.has(u));
       if (!urls.length) return;
-      const c = await caches.open("dibu-laser-v1");
+      const c = await caches.open("dibus-v1");
       for (const u of urls) {
         if (!alive) return;
         if (await c.match(u)) warmed.add(u);
@@ -485,7 +485,7 @@ export default function PlayerApp() {
       {hint && !showHud && <div className={s.hint}>H: panel · Espacio: pausa · F: pantalla completa</div>}
       {showHud && (
         <aside className={s.hud}>
-          <strong>dibu_laser · player</strong>
+          <strong>dibus · player</strong>
           <span className={hud.online ? s.ok : s.off}>{hud.online ? "● en línea" : "● sin conexión (usando caché)"}</span>
           <span>
             {hud.visible} visibles · {hud.pending} sin ver

@@ -46,7 +46,7 @@ export default function LoginApp() {
   return (
     <main className={s.app}>
       <form className={s.card} onSubmit={submit}>
-        <p className={s.logo}>dibu_laser</p>
+        <p className={s.logo}>dibus</p>
         <h1>Receptor</h1>
         {session?.mode === "locked" ? (
           <p className={s.error}>{session.message}</p>

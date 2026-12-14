@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "dibu_laser",
-  description: "Dibuja con el dedo y tu dibujo saldrá por el láser",
+  title: "dibus",
+  description: "Dibuja con el dedo y envía tu dibujo",
 };
 
 export const viewport: Viewport = {

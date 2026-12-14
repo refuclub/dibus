@@ -1,10 +1,18 @@
-// Service Worker de dibu_laser: permite que el player siga funcionando sin wifi.
+// Service Worker de dibus: permite que el player siga funcionando sin wifi.
 // - Trazos (/api/drawings/<id>) y estáticos: caché primero (no cambian nunca).
 // - Lista y páginas: red primero (con timeout), caché si no hay conexión.
-const CACHE = "dibu-laser-v1";
+const CACHE = "dibus-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    // borra cachés de versiones anteriores (otro nombre) y toma el control
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  ),
+);
 
 async function cacheFirst(req) {
   const cache = await caches.open(CACHE);

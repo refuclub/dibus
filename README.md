@@ -1,6 +1,6 @@
-# dibu_laser
+# dibus
 
-Web app for people to draw with their finger on their phone. The drawings show up one after another in a player that MadMapper picks up, for projection or laser.
+Web app for people to draw with their finger on their phone. The drawings show up one after another in a player that MadMapper picks up, for projection.
 
 ## Screens
 
@@ -58,11 +58,11 @@ Queue: first the drawings not yet shown, in order of arrival. When it runs out, 
 ## Getting it into MadMapper
 
 - **Projection:** OBS → Browser source with the `/player` URL (1920×1080) → NDI output (DistroAV plugin) → MadMapper receives NDI.
-- **Laser:** to be defined depending on the hardware. Each drawing is also available as a vector at `/api/drawings/<id>/svg` (and "SVG" in the admin).
+- **Vectors:** each drawing is also available as SVG at `/api/drawings/<id>/svg` (and "SVG" in the admin).
 
 ## Data format
 
-Each drawing is stored as vectors: strokes with color, width and points `[x, y, t]` normalized 0..1 on a square canvas (`t` = ms since the start). That allows the real-time animation and a clean export to laser/SVG.
+Each drawing is stored as vectors: strokes with color, width and points `[x, y, t]` normalized 0..1 on a square canvas (`t` = ms since the start). That allows the real-time animation and a clean export to SVG.
 
 ## Development
 

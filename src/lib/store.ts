@@ -265,7 +265,7 @@ export function getStore(): Store {
 
 /** Respuesta JSON de error con un mensaje legible (y el detalle en los logs de Vercel). */
 export function errorResponse(e: unknown): Response {
-  console.error("[dibu_laser]", e);
+  console.error("[dibus]", e);
   if (e instanceof StorageError) return Response.json({ error: e.message }, { status: 503 });
   const msg = e instanceof Error ? e.message : String(e);
   return Response.json({ error: `Error de la base de datos: ${msg.slice(0, 200)}` }, { status: 500 });

@@ -274,8 +274,8 @@ export default function DrawApp() {
   return (
     <main className={s.app}>
       <header className={s.header}>
-        <span className={s.logo}>dibu_laser</span>
-        <span className={s.hint}>Dibuja con el dedo ✦ saldrá por el láser</span>
+        <span className={s.logo}>dibus</span>
+        <span className={s.hint}>Dibuja con el dedo ✦ y envíalo</span>
       </header>
 
       <div className={s.stage} ref={stageRef}>
