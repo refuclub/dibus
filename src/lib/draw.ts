@@ -259,6 +259,22 @@ export function rainbowChunks(s: Stroke, pts: Point[], deg: number): Chunk[] {
   return chunks;
 }
 
+/** ¿los puntos intermedios quedan a menos de `tol` del segmento entre el primero y el último? */
+function straight(xs: number[], ys: number[], n: number, tol: number): boolean {
+  const ax = xs[0];
+  const ay = ys[0];
+  const dx = xs[n - 1] - ax;
+  const dy = ys[n - 1] - ay;
+  const len2 = dx * dx + dy * dy;
+  for (let i = 1; i < n - 1; i++) {
+    const px = xs[i] - ax;
+    const py = ys[i] - ay;
+    const u = len2 > 0 ? Math.max(0, Math.min(1, (px * dx + py * dy) / len2)) : 0;
+    if (Math.hypot(px - u * dx, py - u * dy) > tol) return false;
+  }
+  return true;
+}
+
 // los trazos terminados no cambian: se calculan una vez por trazo
 const chunkCache = new WeakMap<Point[], Chunk[]>();
 const sampleCache = new WeakMap<Point[], XY[]>();
@@ -276,16 +292,27 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number, 
       if (pts === s.points) chunkCache.set(pts, chunks);
     }
     const P = xf?.map ?? flat(w, h);
+    // Rendimiento (TV): una línea de 2 puntos va por la vía rápida del canvas; con un quiebre
+    // (3 puntos) va por la de "camino general", mucho más lenta. Cada trozo mide unos 5 px y la
+    // curva es suave, así que se traza recto del primer al último punto cuando los del medio
+    // quedan a menos de 0,25 px de pantalla de esa recta (no se nota). Si no, como siempre.
+    const tm = ctx.getTransform?.();
+    const tol = 0.25 / (tm ? Math.hypot(tm.a, tm.b) || 1 : 1);
+    const xs: number[] = [];
+    const ys: number[] = [];
     for (const c of chunks) {
+      const n = c.xy.length;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = P(c.xy[i][0], c.xy[i][1]);
+        xs[i] = x;
+        ys[i] = y;
+      }
       ctx.strokeStyle = c.color;
       ctx.beginPath();
-      const [x0, y0] = P(c.xy[0][0], c.xy[0][1]);
-      ctx.moveTo(x0, y0);
-      if (c.xy.length === 1) ctx.lineTo(x0 + 0.01, y0);
-      for (let i = 1; i < c.xy.length; i++) {
-        const [x, y] = P(c.xy[i][0], c.xy[i][1]);
-        ctx.lineTo(x, y);
-      }
+      ctx.moveTo(xs[0], ys[0]);
+      if (n === 1) ctx.lineTo(xs[0] + 0.01, ys[0]);
+      else if (n === 2 || straight(xs, ys, n, tol)) ctx.lineTo(xs[n - 1], ys[n - 1]);
+      else for (let i = 1; i < n; i++) ctx.lineTo(xs[i], ys[i]);
       ctx.stroke();
     }
     return;

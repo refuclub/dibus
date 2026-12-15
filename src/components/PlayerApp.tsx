@@ -106,6 +106,7 @@ export default function PlayerApp() {
   const [showHud, setShowHud] = useState(false);
   const [hint, setHint] = useState(true);
   const [rot] = useState(readRot);
+  const [fps, setFps] = useState(0);
 
   useEffect(() => {
     const cfg = readCfg();
@@ -382,9 +383,19 @@ export default function PlayerApp() {
     let W = 0;
     let H = 0;
     let raf = 0;
+    let fpsFrames = 0;
+    let fpsSince = performance.now();
 
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      // FPS para el panel (H): cuadros por segundo reales en esta pantalla
+      fpsFrames++;
+      const tNow = performance.now();
+      if (tNow - fpsSince >= 1000) {
+        setFps(Math.round((fpsFrames * 1000) / (tNow - fpsSince)));
+        fpsFrames = 0;
+        fpsSince = tNow;
+      }
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       // tamaño del canvas sin girar (con /player/90 o 270 es alto×ancho de la pantalla)
       const w = canvas.clientWidth;
@@ -565,6 +576,7 @@ export default function PlayerApp() {
           <span>Onda: {hud.wave}</span>
           <span>Zoom: {hud.zoom}</span>
           <span>Pantalla: {rot ? `rotada ${rot}°` : "sin rotar"} (/player/90 · /player/180 · /player/270)</span>
+          <span>FPS: {fps}</span>
           <hr />
           <span>Espacio pausa · B anterior · N siguiente · M nombre · R aleatorio · G giro · H panel · F pantalla completa</span>
           <span className={s.small}>
