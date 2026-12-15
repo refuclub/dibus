@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { buildTimeline, drawTimelineAt, frameXf, isLightHex, zoomScale, rotationAngle, rotationCycle, rotationSeconds, type Timeline } from "@/lib/draw";
 import { fetchList, getDrawing, peekDrawing } from "@/lib/client";
 import { DEFAULT_SETTINGS, type DrawingMeta, type PlayerSettings } from "@/lib/types";
@@ -32,6 +32,28 @@ function readCfg(): Cfg & { reset: boolean } {
     pad: num("pad", 0.08, 0, 0.4),
     bg: bg && /^[0-9a-f]{6}$/i.test(bg) ? `#${bg}` : "#000000",
     reset: q.get("reset") === "1",
+  };
+}
+
+type Rot = 0 | 90 | 180 | 270;
+
+/** Rotación de la salida: /player/90 (también ?rot=90). 90 = horario. */
+function readRot(): Rot {
+  const fromPath = window.location.pathname.match(/\/player\/(\d+)\/?$/)?.[1];
+  const v = Number(fromPath ?? new URLSearchParams(window.location.search).get("rot"));
+  return v === 90 || v === 180 || v === 270 ? v : 0;
+}
+
+/** Para 90/270 el contenedor mide alto×ancho de la pantalla y se gira; para 180 solo se gira. */
+function rotStyle(rot: Rot): CSSProperties | undefined {
+  if (!rot) return undefined;
+  const side = rot === 180 ? { width: "100vw", height: "100vh" } : { width: "100vh", height: "100vw" };
+  return {
+    inset: "auto",
+    top: "50%",
+    left: "50%",
+    ...side,
+    transform: `translate(-50%, -50%) rotate(${rot}deg)`,
   };
 }
 
@@ -83,6 +105,7 @@ export default function PlayerApp() {
   });
   const [showHud, setShowHud] = useState(false);
   const [hint, setHint] = useState(true);
+  const [rot] = useState(readRot);
 
   useEffect(() => {
     const cfg = readCfg();
@@ -363,8 +386,9 @@ export default function PlayerApp() {
     const frame = () => {
       raf = requestAnimationFrame(frame);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      // tamaño del canvas sin girar (con /player/90 o 270 es alto×ancho de la pantalla)
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
       if (w !== W || h !== H) {
         W = w;
         H = h;
@@ -522,7 +546,7 @@ export default function PlayerApp() {
   const on = (v: boolean) => (v ? "ON" : "OFF");
 
   return (
-    <main className={`${s.app} ${showHud ? s.withHud : ""}`} onDoubleClick={() => setShowHud((v) => !v)}>
+    <main className={`${s.app} ${showHud ? s.withHud : ""}`} style={rotStyle(rot)} onDoubleClick={() => setShowHud((v) => !v)}>
       <canvas ref={canvasRef} className={s.canvas} />
       {hint && !showHud && <div className={s.hint}>H: panel · Espacio: pausa · F: pantalla completa</div>}
       {showHud && (
@@ -540,6 +564,7 @@ export default function PlayerApp() {
           <span>Rotación 3D: {hud.rot}</span>
           <span>Onda: {hud.wave}</span>
           <span>Zoom: {hud.zoom}</span>
+          <span>Pantalla: {rot ? `rotada ${rot}°` : "sin rotar"} (/player/90 · /player/180 · /player/270)</span>
           <hr />
           <span>Espacio pausa · B anterior · N siguiente · M nombre · R aleatorio · G giro · H panel · F pantalla completa</span>
           <span className={s.small}>

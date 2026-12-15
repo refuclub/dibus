@@ -40,6 +40,8 @@ Post-moderation: every drawing comes out right away. Hiding or deleting one in `
 | `G` | 3D rotation on / off (on stopping, it keeps the same speed until it's back at the start angle) |
 | `H` | status panel · `F` full screen · double click = panel |
 
+**Screen rotation** (e.g. a TV mounted vertically): add `/90`, `/180` or `/270` to the end of the player URL (`/player/90`, `/player/270?e=event`), or use `?rot=90`. The whole output turns, status panel included; 90 = clockwise. If the image comes out upside down on the vertical TV, use the other one (90 ↔ 270).
+
 URL parameters (all optional):
 
 | Param | Default | Meaning |
