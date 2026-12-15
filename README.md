@@ -52,8 +52,12 @@ URL parameters (all optional):
 | `pad` | 0.08 | margin (0–0.4) |
 | `bg` | 000000 | background color (hex without #) |
 | `reset` | – | `1` restarts the queue from the beginning |
+| `hud` | – | `1` opens the status panel on start (screens with no keyboard) |
+| `fps` | – | `1` shows only the frames per second in a corner |
 
 Queue: first the drawings not yet shown, in order of arrival. When it runs out, it loops. A new drawing goes in right after the current one. In **random mode**, drawings that arrive while the player is open still go out first; after that, one at random without repeating the last few.
+
+**Updates by themselves:** when a new version is published, the player reloads by itself as soon as the drawing on screen finishes (no keyboard needed on the TV). The panel shows the version it is running.
 
 **No wifi:** in production a Service Worker saves the page and all the drawings. If the connection drops (or you reload the page offline), the player keeps looping what it already had, and the panel shows "sin conexión".
 

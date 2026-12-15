@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
     const store = getStore();
     const [all, settings] = await Promise.all([store.list(event), store.getSettings(event)]);
     const items = isAdmin(req) ? all : all.filter((i) => i.status === "visible");
-    return Response.json({ event, items, settings }, { headers: { "Cache-Control": "no-store" } });
+    // version: el player se recarga solo cuando hay una versión nueva publicada
+    return Response.json({ event, items, settings, version: process.env.APP_VERSION }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

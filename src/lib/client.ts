@@ -13,7 +13,7 @@ export class HttpError extends Error {
 const cache = new Map<string, Drawing>();
 const pending = new Map<string, Promise<Drawing>>();
 
-export type ListResult = { items: DrawingMeta[]; settings: PlayerSettings };
+export type ListResult = { items: DrawingMeta[]; settings: PlayerSettings; version?: string };
 
 export async function fetchList(event: string): Promise<ListResult> {
   const res = await fetch(`/api/drawings?event=${encodeURIComponent(event)}`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
@@ -21,7 +21,7 @@ export async function fetchList(event: string): Promise<ListResult> {
   // respuesta servida por el Service Worker desde caché = sin conexión
   if (res.headers.get("X-DL-Offline")) throw new Error("offline");
   const data = await res.json();
-  return { items: data.items, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { items: data.items, settings: { ...DEFAULT_SETTINGS, ...data.settings }, version: data.version };
 }
 
 export async function saveSettings(event: string, s: Partial<Pick<PlayerSettings, "speed" | "names">>): Promise<PlayerSettings> {

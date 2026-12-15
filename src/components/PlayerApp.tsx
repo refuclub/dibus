@@ -103,7 +103,9 @@ export default function PlayerApp() {
     wave: "OFF",
     zoom: "OFF",
   });
-  const [showHud, setShowHud] = useState(false);
+  // sin teclado (TV): ?hud=1 abre el panel al empezar, ?fps=1 muestra solo los FPS en una esquina
+  const [showHud, setShowHud] = useState(() => new URLSearchParams(window.location.search).get("hud") === "1");
+  const [showFps] = useState(() => new URLSearchParams(window.location.search).get("fps") === "1");
   const [hint, setHint] = useState(true);
   const [rot] = useState(readRot);
   const [fps, setFps] = useState(0);
@@ -258,6 +260,20 @@ export default function PlayerApp() {
       fadeDur = dur;
     };
 
+    // Versión nueva publicada: se recarga sola al terminar el dibujo en pantalla (sin cortarlo).
+    // Como mucho una vez cada 2 minutos, por si algo falla, y sin ?reset=1 para no reiniciar la cola.
+    let updateReady = false;
+    const reloadForUpdate = () => {
+      try {
+        const last = Number(sessionStorage.getItem("dl_reloaded_at") || 0);
+        if (Date.now() - last < 120_000) return;
+        sessionStorage.setItem("dl_reloaded_at", String(Date.now()));
+      } catch {}
+      const url = new URL(window.location.href);
+      url.searchParams.delete("reset");
+      window.location.replace(url.toString());
+    };
+
     const finishCurrent = () => {
       if (current) {
         const id = current.meta.id;
@@ -274,6 +290,7 @@ export default function PlayerApp() {
       phase = "idle";
       idleSince = performance.now();
       updateHud();
+      if (updateReady) reloadForUpdate();
     };
 
     /** Deja el dibujo actual (fundido corto; en pausa, al instante) para pasar al siguiente. */
@@ -355,6 +372,10 @@ export default function PlayerApp() {
         }
         settings = res.settings;
         online = true;
+        if (res.version && process.env.APP_VERSION !== "dev" && res.version !== process.env.APP_VERSION) {
+          updateReady = true;
+          if (!current) reloadForUpdate(); // no hay nada en pantalla: ya
+        }
         warmCache();
         write(K.list, items);
         write(K.settings, settings);
@@ -559,6 +580,7 @@ export default function PlayerApp() {
   return (
     <main className={`${s.app} ${showHud ? s.withHud : ""}`} style={rotStyle(rot)} onDoubleClick={() => setShowHud((v) => !v)}>
       <canvas ref={canvasRef} className={s.canvas} />
+      {showFps && !showHud && <div className={s.fps}>{fps} FPS</div>}
       {hint && !showHud && <div className={s.hint}>H: panel · Espacio: pausa · F: pantalla completa</div>}
       {showHud && (
         <aside className={s.hud}>
@@ -576,11 +598,13 @@ export default function PlayerApp() {
           <span>Onda: {hud.wave}</span>
           <span>Zoom: {hud.zoom}</span>
           <span>Pantalla: {rot ? `rotada ${rot}°` : "sin rotar"} (/player/90 · /player/180 · /player/270)</span>
-          <span>FPS: {fps}</span>
+          <span>
+            FPS: {fps} · Versión: {(process.env.APP_VERSION ?? "dev").slice(-7)}
+          </span>
           <hr />
           <span>Espacio pausa · B anterior · N siguiente · M nombre · R aleatorio · G giro · H panel · F pantalla completa</span>
           <span className={s.small}>
-            Velocidad y nombre por defecto: desde el admin. URL: ?hold=4&amp;max=15&amp;fade=0.8&amp;pad=0.08&amp;bg=000000&amp;e=main&amp;reset=1
+            Velocidad y nombre por defecto: desde el admin. URL: ?hold=4&amp;max=15&amp;fade=0.8&amp;pad=0.08&amp;bg=000000&amp;e=main&amp;reset=1&amp;hud=1&amp;fps=1
           </span>
         </aside>
       )}
